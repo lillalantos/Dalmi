@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szeretsz?</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ffe3ef, #e6e0ff 55%, #dff3ff);
+    color: #7a3b69; text-align: center; padding: 1rem; box-sizing: border-box;
+    font-family: 'Nunito', 'Comic Sans MS', 'Segoe UI', Arial, sans-serif;
+  }
+  .float, #result .face { animation: bounce 1.6s ease-in-out infinite; }
+  .face { font-size: 5rem; line-height: 1.1; }
+  .hands { font-size: 2.2rem; line-height: 1; }
+  @keyframes bounce { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+  h1 { font-size: 2.8rem; margin: 0 0 1rem; }
+  .float { margin-bottom: 2rem; }
+  .btns { display: flex; gap: 1.5rem; }
+  button {
+    font-size: 1.4rem; font-weight: 700; padding: .8rem 2.4rem; border: 0;
+    border-radius: 999px; cursor: pointer; color: #fff; font-family: inherit;
+    box-shadow: 0 6px 16px rgba(122, 59, 105, .25);
+  }
+  #yes { background: #ff7eb6; transition: transform .15s; }
+  #yes:hover { transform: scale(1.1); }
+  #no { background: #9d8cff; transition: left .15s, top .15s; }
+  #result { display: none; }
+  #result h2 { font-size: 2.6rem; margin: 1rem 0 0; }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="ask">
+  <h1>Szeretsz?</h1>
+  <div class="float">
+    <div class="face">🥺</div>
+    <div class="hands">👉👈</div>
+  </div>
+  <div class="btns" id="btns">
+    <button id="yes">Igen</button>
+    <button id="no">Nem</button>
+  </div>
+</div>
+<div id="result">
+  <div class="face">😳</div>
+  <h2>huhh akkor jó....én is! :/</h2>
+</div>
+<canvas id="c"></canvas>
+<script>
+const no = document.getElementById('no');
+const R = 120;
+
+function flee(x, y) {
+  const r = no.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (Math.hypot(x - cx, y - cy) > R) return;
+  if (no.style.position !== 'fixed') {
+    no.style.position = 'fixed';
+    no.style.left = r.left + 'px';
+    no.style.top = r.top + 'px';
+  }
+  const pad = 10;
+  let nx, ny, tries = 0;
+  do {
+    nx = pad + Math.random() * (innerWidth - r.width - 2 * pad);
+    ny = pad + Math.random() * (innerHeight - r.height - 2 * pad);
+  } while (Math.hypot(x - (nx + r.width / 2), y - (ny + r.height / 2)) < R * 1.5 && ++tries < 50);
+  no.style.left = nx + 'px';
+  no.style.top = ny + 'px';
+}
+document.addEventListener('mousemove', e => flee(e.clientX, e.clientY));
+document.addEventListener('touchstart', e => flee(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+no.addEventListener('click', e => { e.preventDefault(); const r = no.getBoundingClientRect(); flee(r.left + r.width / 2, r.top + r.height / 2); });
+
+// Konfetti
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+let parts = [];
+const colors = ['#ff7eb6', '#9d8cff', '#ffd166', '#7bdff2', '#b2f7b8', '#ff9e7d'];
+
+function burst() {
+  for (let i = 0; i < 200; i++) {
+    parts.push({
+      x: innerWidth / 2, y: innerHeight / 2,
+      vx: (Math.random() - .5) * 22, vy: Math.random() * -18 - 4,
+      s: 6 + Math.random() * 8, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
+      c: colors[Math.random() * colors.length | 0]
+    });
+  }
+}
+function tick() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => {
+    p.vy += .4; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+  });
+  parts = parts.filter(p => p.y < innerHeight + 50);
+  requestAnimationFrame(tick);
+}
+tick();
+
+document.getElementById('yes').addEventListener('click', () => {
+  document.getElementById('ask').style.display = 'none';
+  no.style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  burst();
+  const t = setInterval(burst, 700);
+  setTimeout(() => clearInterval(t), 3500);
+});
+</script>
+</body>
+</html>
